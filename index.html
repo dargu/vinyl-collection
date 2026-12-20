@@ -85,7 +85,11 @@ function App() {
       setSessions(sess);
     } catch (e) {
       console.error(e);
-      setLoadError("Couldn't load the collection. Check your connection and reload the page.");
+      // Don't blame the visitor's wifi. The usual cause is server-side --
+      // most often the free Supabase project having auto-paused after a
+      // week idle -- and we can't tell the two apart from in here, so the
+      // wording names the symptom instead of guessing at a cause.
+      setLoadError("Couldn't load the collection — the database isn't responding. Try again in a moment.");
     } finally {
       setLoading(false);
     }
