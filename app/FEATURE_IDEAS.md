@@ -95,7 +95,53 @@ nothing here blocks shipping.
   are too irregular for a rule ("&", "feat.", "with", "presents" all differ).
   House spellings settled so far: `Fela Kuti and Afrika 70`, `DARKSIDE`.
 
+- **This repo is the source of truth; don't restore the Drive sync.** Work used
+  to happen in the Google Drive folder, with `app/sync_to_repo.sh` copying it
+  into the repo. That script is gone, and the copy still sitting in Drive now
+  refuses to run. The Drive folder remains, looking syncable — it isn't.
+
+  The direction was the problem: it copied Drive *over* eleven repo files and
+  rsynced `app/` with `--delete`, so anything built in the repo and pushed
+  straight to Vercel was invisible to it. By the time it was retired (Dec 2026)
+  running it would have deleted the Roll the dice button, the record Delete
+  button and about 4,700 bytes of this file — silently, with a success message.
+  Edit here, commit, push; Vercel deploys from `main`.
+
 ## Done (kept for context)
+
+- **Delete a record.** ✅ Dec 2026. Owner-only Delete in the detail header, beside
+  Edit. `deleteRecord()` had been sitting in `supabase-client.js` unreachable since
+  the edit form went in, which is why removing an accidental duplicate meant opening
+  the Supabase SQL editor.
+
+  The guard is sized to the cascade. `schema.sql` puts `on delete cascade` on
+  `tracks`, `plays` and `notes`, so deleting a record takes a friend's note and its
+  session history with it. The button therefore refuses outright when anything is
+  attached and names what: friend notes in any state, session plays, or the owner's
+  own `my_notes` / `history` / `listening_notes`. Tracks never block — they always
+  exist and re-fetch from Discogs. Every count was already in memory, so no new
+  queries.
+
+  That makes most curated records undeletable from the app, which is the point: this
+  is for clearing up a mistake made minutes ago, not pruning history. Use the
+  dashboard for anything else.
+
+  No database work was needed — `rls_owner_fix.sql` already scopes `for all`, which
+  includes DELETE, to the owner's uid, so Postgres refuses a stranger's delete
+  whatever the UI does.
+
+  Two things worth not rediscovering: notes awaiting moderation block too (invisible
+  on the page, destroyed by the cascade all the same, so the refusal says so), and
+  the confirmation resets when `rec.id` changes — "Roll again" swaps the record
+  without unmounting Detail, so a bar left open would have aimed at a different album.
+
+- **Load failure stops blaming the visitor.** ✅ Dec 2026. The error view said "Check
+  your connection and reload the page", sending people into their wifi settings for a
+  fault that is almost always ours — usually the free Supabase project auto-pausing
+  after a week idle. There's no fallback data source, so that one line becomes the
+  entire site when it happens. It can't tell a paused database from real network loss
+  from inside the `catch`, so the wording now names the symptom instead of guessing at
+  a cause.
 
 - **"Roll the dice".** ✅ Sep 2026. A button on the Collection page that opens a
   record at random, for when the problem isn't finding something but choosing.
@@ -142,8 +188,8 @@ nothing here blocks shipping.
   view, covering artist, album, genre, format, label, catalog number, both
   years, owner, notes, plus History and Listening notes. Cover art, tracklist
   and the Discogs release id are deliberately not editable — they're fetched
-  as a set from one pressing. `deleteRecord()` exists in supabase-client.js
-  but has no UI yet.
+  as a set from one pressing. Deleting a record came later; see its own entry
+  above.
 
 - **Genre cleanup.** ✅ Aug 2026. Migrations 004 and 005 restored Diego's own
   genres from the personal sheet and collapsed the multi-genre arrays the
