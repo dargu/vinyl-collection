@@ -43,12 +43,11 @@ before step 4, not after.
 
 ## Step 3 — Sync the files into the repo
 
-```
-bash "/Users/diegoarguelles/Library/CloudStorage/GoogleDrive-diegoarguellesll@gmail.com/My Drive/03. Play/3.8 AI & Tech Experiments/Claude/Claude_Cowork/Project_Viniles/app/sync_to_repo.sh"
-```
-
-The script now also copies the new `api/` folder. You should see `synced api/`
-in the output alongside the usual files.
+> **Obsolete — skip this step.** This document records how the
+> Add-a-record feature was deployed at the time, and is kept as history.
+> The Drive-to-repo sync has since been retired: the repo is the source of
+> truth, so the files are already where they need to be. See
+> "Making a change and seeing it live" in the top-level `README.md`.
 
 ---
 

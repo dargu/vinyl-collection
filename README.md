@@ -58,18 +58,28 @@ record needs the deployed site.
 
 ## Making a change and seeing it live
 
-Work happens in the Google Drive folder; this repo is the deployable
-copy. `app/sync_to_repo.sh` copies between them.
+This repo is the source of truth. Edit the files here.
 
-1. Edit the file (in the Drive folder).
+1. Edit the file (in `~/dev/vinyl-collection`).
 2. If you edited any `.jsx`, `supabase-client.js`, or `styles.css`, bump
    its `?v=` number in `index.html` -- otherwise browsers keep serving a
    cached copy and you'll think your change didn't work.
-3. Run `app/sync_to_repo.sh` to copy the changes into this repo.
-4. `git add -A && git commit -m "describe the change"`
-5. `git push`
+3. `git add -A && git commit -m "describe the change"`
+4. `git push`
 
 Vercel redeploys automatically on every push to `main`.
+
+### The old Google Drive folder
+
+Work used to happen in a Drive folder, with `app/sync_to_repo.sh` copying
+it into this repo. That stopped: changes were being made here and pushed
+straight to Vercel, so Drive fell behind the live site -- and because the
+script copied Drive *over* the repo (and rsynced `app/` with `--delete`),
+running it would have quietly deleted features that had already shipped.
+
+The script is gone from this repo, and the copy in Drive now refuses to
+run and says the same. The Drive folder is kept as history; nothing reads
+from it.
 
 If the change touches the database, run the migration in Supabase's SQL
 editor too, and add a row to `app/migrations/README.md`. Order matters:
