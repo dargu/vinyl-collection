@@ -268,13 +268,37 @@ function Notes({ recId, isOwner }) {
 // exist). Everything else -- cover, metadata, tracklist, streaming links --
 // works the same, which is the point of reusing this view rather than
 // building a second one to keep in sync.
-function Detail({ rec, onClose, isOwner, onSaveRecord, preview, playInfo, onRoll }) {
+function Detail({ rec, onClose, isOwner, onSaveRecord, preview, playInfo, onRoll, noteCount, onDelete }) {
   if (!rec) return null;
   const [editing, setEditing] = useState_d(false);
+  const [confirmingDelete, setConfirmingDelete] = useState_d(false);
+  const [deleteErr, setDeleteErr] = useState_d("");
+  const [deleting, setDeleting] = useState_d(false);
+
+  // What a delete would destroy besides the record itself. Tracks are left
+  // out on purpose: they always exist and come back from Discogs. These
+  // three don't -- the cascade in schema.sql takes friend notes and session
+  // plays with the row, and the owner's own writing lives on it.
+  //
+  // `rec.notes` is the OWNER's text (mapRecordRow maps my_notes to it), not
+  // the friends' notes -- those arrive as the noteCount prop.
+  const attached = [
+    noteCount > 0 && `${noteCount} friend note${noteCount === 1 ? "" : "s"}`,
+    playInfo && playInfo.count > 0 && `${playInfo.count} session${playInfo.count === 1 ? "" : "s"}`,
+    [rec.notes, rec.history, rec.listening_notes].some((t) => (t || "").trim()) && "your own notes",
+  ].filter(Boolean);
 
   // Close the editor when you switch to a different record, otherwise the
-  // form would sit there still holding the previous record's values.
-  useEffect_d(() => { setEditing(false); }, [rec.id]);
+  // form would sit there still holding the previous record's values. The
+  // delete confirmation has to reset for a sharper reason: "Roll again"
+  // swaps `rec` without unmounting, so a bar left open would end up aimed
+  // at an album you never asked to delete.
+  useEffect_d(() => {
+    setEditing(false);
+    setConfirmingDelete(false);
+    setDeleteErr("");
+    setDeleting(false);
+  }, [rec.id]);
 
   useEffect_d(() => {
     // While editing, Escape should back out of the form rather than close
@@ -319,9 +343,55 @@ function Detail({ rec, onClose, isOwner, onSaveRecord, preview, playInfo, onRoll
             {isOwner && onSaveRecord && !preview && !editing && (
               <button className="btn btn--xs btn--ghost" onClick={() => setEditing(true)}>Edit</button>
             )}
+            {isOwner && onDelete && !preview && !editing && !confirmingDelete && (
+              <button className="btn btn--xs btn--ghost detail__delete"
+                      onClick={() => { setDeleteErr(""); setConfirmingDelete(true); }}>Delete</button>
+            )}
             <button className="iconbtn" onClick={onClose} aria-label="Close">×</button>
           </div>
         </header>
+
+        {confirmingDelete && (
+          attached.length ? (
+            <div className="detail__confirm detail__confirm--blocked">
+              <div>
+                <strong>Can't delete this one.</strong> It still has {attached.join(", ")}
+                {" "}attached, and deleting the record would take {attached.length === 1 ? "it" : "them"} too.
+                Remove {attached.length === 1 ? "it" : "them"} first, or delete the row from the Supabase dashboard.
+                {noteCount > 0 && (
+                  <div className="detail__confirmhint">
+                    Notes waiting on moderation count too — they don't show on the page, but the delete would still take them.
+                  </div>
+                )}
+              </div>
+              <button className="btn btn--xs btn--ghost" onClick={() => setConfirmingDelete(false)}>OK</button>
+            </div>
+          ) : (
+            <div className="detail__confirm">
+              <div>
+                Delete <strong>{rec.album}</strong>? Nothing else is attached to it, but this can't be undone.
+                {deleteErr && <div className="detail__confirmerr">{deleteErr}</div>}
+              </div>
+              <div className="detail__confirmactions">
+                <button className="btn btn--xs btn--ghost" disabled={deleting}
+                        onClick={() => setConfirmingDelete(false)}>Cancel</button>
+                <button className="btn btn--xs detail__delete" disabled={deleting}
+                        onClick={async () => {
+                          setDeleting(true); setDeleteErr("");
+                          try {
+                            await onDelete(rec.id);
+                          } catch (e) {
+                            // Stay open and say so -- closing silently would
+                            // look like it worked.
+                            console.error(e);
+                            setDeleteErr("Couldn't delete it. Nothing was removed — try again.");
+                            setDeleting(false);
+                          }
+                        }}>{deleting ? "Deleting…" : "Delete"}</button>
+              </div>
+            </div>
+          )
+        )}
 
         <div className="detail__body">
           <div className="detail__left">

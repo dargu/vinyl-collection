@@ -444,6 +444,29 @@ textarea.input { padding-top: 8px; padding-bottom: 8px; height: auto; resize: ve
 .detail__hd { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--hair); }
 .detail__hdactions { display: flex; align-items: center; gap: 10px; }
 
+/* Delete follows the wishlist's destructive pattern (.wlist__delete): a
+   quiet ghost button that only turns red on hover, so it never shouts
+   from the detail header. */
+.detail__delete { color: var(--muted); }
+.detail__delete:hover:not([disabled]) { color: #c33; border-color: #c33; }
+
+.detail__confirm {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  padding: 12px 16px; border-bottom: 1px solid var(--hair);
+  background: var(--bg-2); font-size: 13px; line-height: 1.5;
+}
+.detail__confirm strong { font-weight: 600; }
+.detail__confirm--blocked { background: var(--accent-soft); }
+.detail__confirmactions { display: flex; gap: 8px; flex-shrink: 0; }
+.detail__confirmerr { margin-top: 6px; color: #c33; font-size: 12.5px; }
+.detail__confirmhint { margin-top: 6px; color: var(--muted); font-size: 12.5px; }
+
+@media (max-width: 640px) {
+  .detail__confirm { flex-direction: column; gap: 10px; }
+  .detail__confirmactions { width: 100%; }
+}
+
+
 /* Owner-only edit form, shown inline in the detail view */
 .editrec {
   border: 1px solid var(--hair); border-radius: 6px;
