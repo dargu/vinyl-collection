@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="styles.css?v=40" />
+<link rel="stylesheet" href="styles.css?v=41" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 
 <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
@@ -19,7 +19,7 @@
 <script type="text/babel" src="tweaks-panel.jsx?v=1"></script>
 <script type="text/babel" src="cover-art.jsx?v=1"></script>
 <script type="text/babel" src="shelf.jsx?v=2"></script>
-<script type="text/babel" src="detail.jsx?v=10"></script>
+<script type="text/babel" src="detail.jsx?v=11"></script>
 <script type="text/babel" src="admin.jsx?v=11"></script>
 <script type="text/babel" src="dashboard.jsx?v=2"></script>
 <script type="text/babel" src="sessions.jsx?v=6"></script>
@@ -185,6 +185,17 @@ function App() {
     setRecords((rs) => [rec, ...rs]);
     return rec;
   }
+  // Deleting a record cascades to its tracks, its friend notes and its
+  // session plays (schema.sql). Detail refuses to offer the button unless
+  // nothing is attached, so by the time we get here the row is a clean
+  // mistake -- a duplicate added minutes ago, not a piece of history.
+  async function deleteRecordById(id) {
+    await window.VC.deleteRecord(id);
+    setActive(null);
+    setRolledId(null);
+    await reload();
+  }
+
   // Edit an existing record, from the detail view. Updates the row in
   // place in local state rather than refetching the whole collection --
   // the open detail panel reads from `records`, so a refetch would make
@@ -350,6 +361,10 @@ function App() {
       {/* A wishlist preview has no row in `records`, so don't try to look it
           up there -- that lookup is what keeps an open record in sync after
           an edit, which a preview doesn't need. */}
+      {/* noteCount counts friend notes in EVERY state, not just published:
+          a waiting or rejected note would be destroyed by the cascade just as
+          silently. allNotes is only loaded in owner mode, which is also the
+          only mode that offers the delete button. */}
       {active && (
         <Detail
           rec={active.preview ? active : (records.find(r => r.id === active.id) || active)}
@@ -359,6 +374,8 @@ function App() {
           preview={!!active.preview}
           playInfo={playsByRecord[active.id]}
           onRoll={active.id === rolledId ? rollDice : null}
+          noteCount={allNotes.filter((n) => n.recordId === active.id).length}
+          onDelete={deleteRecordById}
         />
       )}
 
